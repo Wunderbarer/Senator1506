@@ -9,6 +9,10 @@ project(Senator1506 VERSION 1.0.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# Windows: C++-Laufzeit fest einbinden, damit Plugin und Standalone
+# auch ohne installiertes "Visual C++ Redistributable" starten
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 include(FetchContent)
 FetchContent_Declare(
     JUCE
