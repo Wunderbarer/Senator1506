@@ -1,0 +1,70 @@
+name: Build Senator 1506
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: Windows (VST3 + Standalone)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Konfigurieren
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Bauen
+        run: cmake --build build --config Release --parallel
+
+      - name: Piper und Stimmen laden
+        shell: pwsh
+        run: ./scripts/fetch_data.ps1 -Dest package/Senator1506-Data
+
+      - name: Paket zusammenstellen
+        shell: pwsh
+        run: |
+          Copy-Item -Recurse "build/Senator1506_artefacts/Release/VST3/Senator 1506.vst3" "package/"
+          Copy-Item "build/Senator1506_artefacts/Release/Standalone/Senator 1506.exe" "package/"
+          Copy-Item "scripts/install_windows.bat" "package/Installieren.bat"
+          Copy-Item "README.md" "package/"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Senator1506-Windows
+          path: package
+
+  macos:
+    name: macOS (VST3 + AU + Standalone, Universal)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Konfigurieren
+        run: cmake -B build -G Xcode
+
+      - name: Bauen
+        run: cmake --build build --config Release --parallel
+
+      - name: Piper und Stimmen laden
+        run: |
+          chmod +x scripts/fetch_data.sh
+          ./scripts/fetch_data.sh package/Senator1506-Data
+
+      - name: Paket zusammenstellen
+        run: |
+          A="build/Senator1506_artefacts/Release"
+          cp -R "$A/VST3/Senator 1506.vst3" package/
+          cp -R "$A/AU/Senator 1506.component" package/
+          cp -R "$A/Standalone/Senator 1506.app" package/
+          cp scripts/install_mac.command "package/Installieren.command"
+          chmod +x "package/Installieren.command"
+          cp README.md package/
+          # tar erhaelt die Ausfuehrungsrechte
+          tar -czf Senator1506-macOS.tar.gz -C package .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Senator1506-macOS
+          path: Senator1506-macOS.tar.gz
